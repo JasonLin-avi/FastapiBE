@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow — 極致美感的待辦清單管理</title>
+    
+    <!-- 引入 Outfit 現代化無襯線字型，提供卓越的排版美感與高易讀性 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Lucide 網頁圖標庫，用以呈現精美、統一的幾何風格系統圖標 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- 引入自訂樣式表 -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 背景動態模糊微光效果，以營造深邃且具有沉浸感的立體氛圍 -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <main class="app-container">
+        <!-- 頂部標題與狀態進度看板 -->
+        <header class="app-header">
+            <div class="brand-section">
+                <div class="logo-box">
+                    <i data-lucide="check-square" class="logo-icon"></i>
+                </div>
+                <div>
+                    <h1 class="app-title">TaskFlow</h1>
+                    <p class="app-subtitle">優雅地掌控您的日常任務</p>
+                </div>
+            </div>
+            
+            <!-- 任務進度看板：使用毛玻璃效果設計，即時反應當前任務的完成百分比 -->
+            <section class="stats-board" aria-label="任務統計進度">
+                <div class="stats-info">
+                    <span class="stats-label">任務完成度</span>
+                    <span id="stats-counter" class="stats-value">0 / 0</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+            </section>
+        </header>
+
+        <!-- 任務輸入表單 -->
+        <section class="task-form-section" aria-labelledby="form-title">
+            <h2 id="form-title" class="sr-only">新增待辦事項</h2>
+            <form id="todo-form" class="task-form">
+                <div class="input-group">
+                    <label for="todo-title" class="sr-only">任務標題</label>
+                    <input 
+                        type="text" 
+                        id="todo-title" 
+                        placeholder="想完成什麼任務？（例如：重構資料庫模組）" 
+                        required
+                        maxlength="100"
+                    >
+                </div>
+                <div class="input-group">
+                    <label for="todo-desc" class="sr-only">任務描述</label>
+                    <textarea 
+                        id="todo-desc" 
+                        placeholder="添加詳細的描述與備註（選填）..." 
+                        rows="2"
+                    ></textarea>
+                </div>
+                <button type="submit" id="add-btn" class="btn btn-primary">
+                    <i data-lucide="plus-circle" class="btn-icon"></i>
+                    <span>新增任務</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- 任務清單篩選與控制項 -->
+        <section class="task-list-section" aria-labelledby="list-title">
+            <div class="list-controls">
+                <h2 id="list-title" class="list-section-title">我的任務</h2>
+                
+                <!-- 篩選器按鈕組 -->
+                <div class="filter-group" role="group" aria-label="任務篩選">
+                    <button id="filter-all" class="filter-btn active" data-filter="all">全部</button>
+                    <button id="filter-pending" class="filter-btn" data-filter="pending">進行中</button>
+                    <button id="filter-completed" class="filter-btn" data-filter="completed">已完成</button>
+                </div>
+            </div>
+
+            <!-- 任務列表容器 -->
+            <ul id="todo-list" class="todo-list" aria-live="polite">
+                <!-- 任務項目將由 app.js 動態渲染插入此處 -->
+            </ul>
+
+            <!-- 空白狀態提示：在無任務時顯示，以優雅的圖示引導使用者操作 -->
+            <div id="empty-state" class="empty-state hidden">
+                <div class="empty-icon-box">
+                    <i data-lucide="clipboard-list" class="empty-icon"></i>
+                </div>
+                <p class="empty-title">目前沒有任務</p>
+                <p class="empty-subtitle">試著在上方輸入框建立您的第一筆任務吧！</p>
+            </div>
+
+            <!-- 載入中狀態提示 -->
+            <div id="loading-state" class="loading-state">
+                <div class="spinner"></div>
+                <p>正在同步雲端資料庫...</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 任務編輯彈窗 (Edit Modal) -->
+    <div id="edit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <header class="modal-header">
+                <h3 id="modal-title" class="modal-title">編輯任務</h3>
+                <button id="close-modal-btn" class="close-btn" aria-label="關閉視窗">
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            <form id="edit-form" class="modal-form">
+                <input type="hidden" id="edit-todo-id">
+                <div class="input-group">
+                    <label for="edit-todo-title" class="modal-label">任務標題</label>
+                    <input 
+                        type="text" 
+                        id="edit-todo-title" 
+                        required
+                        maxlength="100"
+                    >
+                </div>
+                <div class="input-group">
+                    <label for="edit-todo-desc" class="modal-label">任務描述</label>
+                    <textarea 
+                        id="edit-todo-desc" 
+                        rows="3"
+                    ></textarea>
+                </div>
+                <div class="input-group checkbox-group">
+                    <input type="checkbox" id="edit-todo-completed">
+                    <label for="edit-todo-completed" class="checkbox-label">標記為已完成</label>
+                </div>
+                <footer class="modal-footer">
+                    <button type="button" id="cancel-edit-btn" class="btn btn-secondary">取消</button>
+                    <button type="submit" class="btn btn-primary">儲存變更</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <!-- 全局動態 Toast 提示容器 -->
+    <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+
+    <!-- 引入應用程式邏輯 -->
+    <script src="app.js"></script>
+</body>
+</html>
